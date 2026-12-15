@@ -6,9 +6,11 @@
      like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=7d7eae4a-85cb-4527-814f-2174131d6f4a
      Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
 <title>cookin.</title>
 <meta name="theme-color" content="#000000">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%23CCFE20'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="./icon.png?v=7ADABAE680">
+<link rel="apple-touch-icon" href="./icon.png?v=7ADABAE680">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -178,7 +180,7 @@ armReload();
 <small id="tdStatus" role="status"></small></div>
 <form id="tdPanel" hidden autocomplete="off" style="padding:16px;background:var(--sf);border-radius:14px;margin-bottom:16px">
 <b>Connect Todoist</b>
-<small style="margin:8px 0">Use your <a style="color:var(--tx)" href="https://app.todoist.com/app/settings/integrations/developer" target="_blank" rel="noreferrer">personal API token</a>. Changes in the Todoist list update your account. Local tasks stay separate.</small>
+<small style="margin:8px 0">Use your <a style="color:var(--tx)" href="https://app.todoist.com/app/settings/integrations/developer" target="_blank" rel="noreferrer">personal API token</a>. Changes in the Todoist list update your account. Local tasks stay separate. Offline edits are stored on this device until synced. Reconnect with the same token after a restart.</small>
 <div class="taskTools"><input required type="password" autocomplete="off" name="secret" aria-label="Todoist API token" placeholder="Paste API token"><button class="pri">Connect</button></div>
 <small>Token kept in memory until reload, sign-out or disconnect.</small></form>
 <div class="taskTabs" id="taskTabs"></div>
@@ -197,6 +199,8 @@ armReload();
 <h2>Daily goal (minutes)</h2><input id="goal" type="number" min="0" max="1440" step="5" placeholder="No goal">
 <h2>Theme</h2><div class="seg"><button data-a="th" data-v="system">System</button><button data-a="th" data-v="light">Light</button><button data-a="th" data-v="dark">Dark</button></div>
 <h2>Connected devices</h2><div id="dv"></div>
+<h2>Desktop app</h2><p id="offlineReady" class="mu">Preparing offline files…</p>
+<button class="ic" id="installApp" hidden>Install cookin.</button>
 <h2>Sync</h2><p id="sy" class="mu"></p>
 <h2>Data</h2><div class="btns"><button data-a="ex">Export CSV</button><button data-a="ej">Export JSON</button><button data-a="so">Sign out</button></div>
 </section>
@@ -205,10 +209,26 @@ armReload();
 <dialog id="md"></dialog>
 <div id="toast" role="status"></div>
 
+<script>
+const readyLabel=document.getElementById('offlineReady'),installButton=document.getElementById('installApp');
+window.addEventListener('beforeinstallprompt',event=>{
+ event.preventDefault();installButton.hidden=false;
+ installButton.onclick=async()=>{installButton.hidden=true;await event.prompt()}
+});
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('/sw.js').then(async reg=>{
+  if(reg.installing)reg.installing.addEventListener('statechange',e=>{
+   if(e.target.state==='redundant'&&!reg.active)readyLabel.textContent='Offline setup failed. Reload online to retry.'
+  });
+  await navigator.serviceWorker.ready;
+  readyLabel.textContent='Offline files ready. Stay signed in on this device.'
+ }).catch(()=>readyLabel.textContent='Offline setup unavailable. Restart the updated server and reload online.')
+}else readyLabel.textContent='Use localhost or HTTPS for offline access.'
+</script>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,query,orderBy,serverTimestamp,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,writeBatch,runTransaction}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,query,orderBy,serverTimestamp,getDoc,getDocFromCache,setDoc as writeNew,updateDoc as writePatch,deleteDoc as removeRecord,onSnapshot,writeBatch,runTransaction}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ===== CONFIG: paste your web app config from Firebase console (same project as the Android app) ===== */
 const FB={apiKey:'AIzaSyBAYrF2Pfk9XR6zA883BN6CTuFI6Ed5huk',authDomain:'gen-lang-client-0939008482.firebaseapp.com',projectId:'gen-lang-client-0939008482',storageBucket:'gen-lang-client-0939008482.firebasestorage.app',messagingSenderId:'1012967991174',appId:'1:1012967991174:web:5f80eed73b1a7fd5742e07'};
@@ -235,6 +255,19 @@ if(FB.apiKey.startsWith('YOUR')){gate('cfg')}
 const app=FB.apiKey.startsWith('YOUR')?null:initializeApp(FB);
 const auth=app&&getAuth(app),db=app&&initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})},DATABASE_ID);
 
+// The SDK applies writes to IndexedDB before the server acknowledgement.
+function queued(request){
+ if(navigator.onLine)return request;
+ request.catch(e=>toast('Sync failed ('+e.code+'). Check your data.'));
+ return Promise.resolve()
+}
+const setDoc=(...args)=>queued(writeNew(...args)),updateDoc=(...args)=>queued(writePatch(...args)),deleteDoc=(...args)=>queued(removeRecord(...args));
+async function startupRead(ref){
+ if(navigator.onLine){
+  try{return await getDoc(ref)}catch(e){if(e.code!=='unavailable')throw e}
+ }
+ try{return await getDocFromCache(ref)}catch{throw Error('Connect once on this device to enable offline use')}
+}
 /* ---------- Google sign-in ---------- */
 let generation=0;
 function splash(){
@@ -252,8 +285,9 @@ err:wm+'<p>'+esc(x)+'</p><button class="pri" data-a="boot">Retry</button>'+so}[k
 const gerr=m=>{const e=$('#ge');if(e)e.textContent=m};
 
 if(auth)onAuthStateChanged(auth,u=>{generation++;stopL();if($("#taskForm")){M.close();M.innerHTML=""}taskBoard.clear();$("header").inert=$("main").inert=true;Object.assign(S,{ok:false,prof:null,subs:[],ses:[],devs:[],tm:null,sel:null,pend:false});S.uid=u?u.uid:null;u?boot():gate('login')},e=>gate('err',e.message));
-async function boot(){if(!S.uid)return location.reload();const id=++generation;splash();stopL();let step='load your profile';try{const ps=await getDoc(doc(db,P('profile/main')));
+async function boot(){if(!S.uid)return location.reload();const id=++generation;splash();stopL();let step='load your profile';try{const ps=await startupRead(doc(db,P('profile/main')));
 if(id!==generation)return;
+if(!ps.exists()&&ps.metadata.fromCache)throw Error('Connect once to load your profile');
 step='create your profile';
 const profile=ps.exists()?ps.data():await newProfile();
 if(id!==generation)return;
@@ -267,9 +301,11 @@ S.ok=true;go('timer');clearTimeout(slowTimer);
 $('#gate').hidden=true;$('#gate').className='';
 $('header').inert=$('main').inert=false;
 }catch(e){if(id!==generation)return;S.ok=false;stopL();console.error('Could not '+step,e);gate('err','Could not '+step+' ('+(e.code||e.message)+').')}}
-async function regDev(report,id){const r=doc(db,P('devices/'+DEV)),t=serverTimestamp(),s=await getDoc(r);
+async function regDev(report,id){const r=doc(db,P('devices/'+DEV)),t=serverTimestamp(),s=await startupRead(r);
 if(id!==generation)return false;
-if(s.exists()&&s.data().revoked){await revoked();return false}const ua=navigator.userAgent,b=/Edg/.test(ua)?'Edge':/Chrome/.test(ua)?'Chrome':/Firefox/.test(ua)?'Firefox':'Safari',os=/Windows/.test(ua)?'Windows':/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':/Mac/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'device';
+if(s.metadata.fromCache&&!s.exists())throw Error('Connect once to register this device');
+if(s.exists()&&s.data().revoked){await revoked();return false}if(s.metadata.fromCache)return true;
+const ua=navigator.userAgent,b=/Edg/.test(ua)?'Edge':/Chrome/.test(ua)?'Chrome':/Firefox/.test(ua)?'Firefox':'Safari',os=/Windows/.test(ua)?'Windows':/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':/Mac/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'device';
 // Preserve the original Firestore device schema for existing accounts.
 report(s.exists()?'update this device record':'create this device record');
 const f={keyVersion:S.prof.keyVersion??1,lastActiveAt:t,updatedAt:t};
@@ -308,7 +344,7 @@ if(PRE&&'Notification'in window&&Notification.permission=='default')Notification
 tset({status:'running',ownerDeviceId:DEV,sessionId:rid('sess_'),subjectId:u.id,subjectName:u.name,subjectColorHex:u.colorHex,startedAtMillis:n,resumedAtMillis:n,accumulatedSeconds:0,targetDurationSeconds:PRE*60})}
 function pauseRes(){const t=tmr();if(!t)return;t.status=='running'?tset({status:'paused',accumulatedSeconds:Math.min(86400,Math.round(el()/1000)),resumedAtMillis:0}):tset({status:'running',resumedAtMillis:Date.now()})}
 async function stopT(cap){const t=tmr();if(!t)return;const d=Math.min(86400,cap?t.targetDurationSeconds:Math.round(el()/1000));
-if(d>=1)await putSes({sub:t.subjectId,sn:t.subjectName,sc:t.subjectColorHex,s:t.startedAtMillis,e:Math.min(Date.now(),t.startedAtMillis+864e5),dur:d,src:'timer',id:t.sessionId},true);else toast('Under a second. Not saved.');
+if(d>=1){const batch=writeBatch(db);await putSes({sub:t.subjectId,sn:t.subjectName,sc:t.subjectColorHex,s:t.startedAtMillis,e:Math.min(Date.now(),t.startedAtMillis+864e5),dur:d,src:'timer',id:t.sessionId},true,batch);batch.update(doc(db,P('timer/active')),{...IDLE,updatedAt:serverTimestamp()});return queued(batch.commit())}else toast('Under a second. Not saved.');
 await tset(IDLE)}
 function chime(){if(!ac)return;[880,660].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.18;o.frequency.value=f;o.connect(g);g.connect(ac.destination);
 g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.6);o.start(t);o.stop(t+.65)})}
@@ -325,9 +361,9 @@ document.title=t?hms(tg?Math.max(0,tg-e):e)+' · cookin.':'cookin.'}
 setInterval(tick,250);
 
 /* ---------- writes ---------- */
-async function putSes(o,isNew){const sb=S.subs.find(x=>x.id==o.sub),t=serverTimestamp(),id=o.id||rid('sess_');
+async function putSes(o,isNew,batch){const sb=S.subs.find(x=>x.id==o.sub),t=serverTimestamp(),id=o.id||rid('sess_');
 const f={subjectId:o.sub,subjectName:(sb?sb.name:o.sn).slice(0,50),subjectColorHex:sb?sb.colorHex:o.sc,startTimeMillis:o.s,endTimeMillis:o.e,durationSeconds:Math.max(1,Math.min(86400,o.dur??Math.round((o.e-o.s)/1000))),dateKey:dk(o.s),updatedAt:t};
-const r=doc(db,P('sessions/'+id));if(isNew)await setDoc(r,{...f,source:o.src||'manual',createdAt:t});else await updateDoc(r,f)}
+const r=doc(db,P('sessions/'+id));if(batch)return batch.set(r,{...f,source:o.src||'manual',createdAt:t});if(isNew)await setDoc(r,{...f,source:o.src||'manual',createdAt:t});else await updateDoc(r,f)}
 async function addSub(name,color){const n=serverTimestamp(),mx=S.subs.reduce((a,b)=>Math.max(a,b.sortOrder),-1);
 await setDoc(doc(db,P('subjects/'+rid('sub_'))),{name,colorHex:color||PAL[S.subs.length%6],archived:false,sortOrder:Math.min(10000,mx+1),createdAt:n,updatedAt:n})}
 const pset=o=>updateDoc(doc(db,P('profile/main')),{...o,updatedAt:serverTimestamp()});
@@ -400,10 +436,38 @@ const taskBoard=(()=>{
  function shift(date,n){const d=new Date(date+'T12:00');d.setDate(d.getDate()+n);return dk(d)}
 
  let token='',remote=false,busy=false,epoch=0,cursor='*',status='',last=0;
- let cloud=new Map(),folders=new Map();
+ let cloud=new Map(),folders=new Map(),outboxKey='';
+ function pending(){return outboxKey?JSON.parse(localStorage.getItem(outboxKey)||'[]'):[]}
+ function preview(list){
+  const map=new Map(cloud);
+  for(const {type,args:a,temp_id} of list){
+   if(type==='item_delete'||type==='item_close'){map.delete(a.id);continue}
+   const id=temp_id||a.id;
+   const old=map.get(id);
+   if(!old&&!temp_id)continue;
+   const t=old?{...old}:taskFrom({...a,id,added_at:new Date().toISOString()});
+   if(a.content!==undefined)Object.assign(t,{title:a.content,notes:a.description,priority:5-a.priority,labels:a.labels});
+   if('due' in a)t.due=a.due?.date||'';
+   map.set(id,t)
+  }
+  return [...map.values()]
+ }
+ async function flush(){
+  if(!token||busy||!navigator.onLine)return;
+  const list=pending();
+  if(!list.length)return sync();
+  const k=outboxKey;
+  if(!await sync(token,list)||k!==outboxKey)return;
+  const sent=new Set(list.map(c=>c.uuid));
+  const rest=pending().filter(c=>!sent.has(c.uuid));
+  localStorage.setItem(k,JSON.stringify(rest));
+  if(remote){items=preview(rest);render()}
+  paint()
+ }
  const panel=$('#tdPanel'),bar=$('#tdBar');
  function paint(){
-  $('#tdStatus').textContent=busy?'Syncing…':status;
+  const count=pending().length;
+  $('#tdStatus').textContent=busy?'Syncing…':(count?count+' pending · ':'')+status;
   $('#tdLocal').setAttribute('aria-pressed',!remote);
   $('#tdCloud').setAttribute('aria-pressed',remote);
   $('#tdCloud').textContent=token?'Todoist':'Connect Todoist';
@@ -415,11 +479,11 @@ const taskBoard=(()=>{
  }
  function switchList(value){
   remote=value;reset();
-  items=remote?[...cloud.values()]:JSON.parse(localStorage.getItem(key())||'[]');
+  items=remote?preview(pending()):JSON.parse(localStorage.getItem(key())||'[]');
   paint();render()
  }
  function disconnect(){
-  epoch++;token='';busy=false;cursor='*';status='';last=0;
+  epoch++;outboxKey='';token='';busy=false;cursor='*';status='';last=0;
   cloud.clear();folders.clear();panel.reset();panel.hidden=true;
   remote=false;paint()
  }
@@ -434,6 +498,12 @@ const taskBoard=(()=>{
   const run=epoch;busy=true;paint();
   const restored=()=>run===epoch&&owner===S.uid&&S.ok;
   try{
+   if(connecting){
+    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(candidate));
+    if(!restored())return false;
+    outboxKey='cookin.todoist.outbox.'+owner+'.'+Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
+    if(!navigator.onLine)throw Error('Connect online to load Todoist and resume pending changes.');
+   }
    const body=new URLSearchParams({sync_token:cursor,resource_types:JSON.stringify(['items','projects']),commands:JSON.stringify(commands)});
    const local=location.origin==='http://localhost:48173';
    let endpoint='/api/todoist';
@@ -466,8 +536,8 @@ const taskBoard=(()=>{
    }
    cursor=data.sync_token;token=candidate;last=Date.now();
    status='Synced '+tm(last);
-   if(connecting){panel.reset();panel.hidden=true;switchList(true)}
-   else if(remote){items=[...cloud.values()];render()}
+   if(connecting){panel.reset();panel.hidden=true;switchList(true);if(pending().length)setTimeout(flush,0)}
+   else if(remote){items=preview(pending());render()}
    return true
   }catch(e){
    if(restored()){
@@ -481,18 +551,28 @@ const taskBoard=(()=>{
  function send(type,args){
   const cmd={type,args,uuid:crypto.randomUUID()};
   if(type==='item_add')cmd.temp_id=crypto.randomUUID();
+  const list=pending();
+  if(!navigator.onLine||list.length){
+   if(list.length>=80){alert('Sync pending changes before adding more.');return false}
+   list.push(cmd);
+   try{localStorage.setItem(outboxKey,JSON.stringify(list))}catch{alert('Unable to save this change locally.');return false}
+   items=preview(list);status=navigator.onLine?'Waiting to sync':'Offline';paint();render();
+   if(navigator.onLine)setTimeout(flush,0);
+   return true
+  }
   return sync(token,[cmd])
  }
  $('#tdLocal').onclick=()=>{if(!busy){panel.hidden=true;panel.reset();switchList(false)}};
  $('#tdCloud').onclick=()=>{
   if(busy)return;
-  if(token){switchList(true);sync()}
+  if(token){switchList(true);flush()}
   else{panel.hidden=!panel.hidden;panel.reset();if(!panel.hidden)panel.elements.secret.focus()}
  };
- $('#tdRefresh').onclick=()=>sync();
+ $('#tdRefresh').onclick=flush;
+ addEventListener('online',flush);
  $('#tdDisconnect').onclick=()=>{disconnect();switchList(false)};
  panel.onsubmit=e=>{e.preventDefault();const value=panel.elements.secret.value.trim();panel.reset();if(value)sync(value,[],true)};
- setInterval(()=>{if(remote&&view==='tasks'&&!document.hidden&&!M.open&&Date.now()-last>=60000)sync()},60000);
+ setInterval(()=>{if(token&&(pending().length||remote&&view==='tasks'&&!document.hidden&&!M.open)&&Date.now()-last>=60000)flush()},60000);
  function matches(t,v){
   if(v==='Completed')return !!t.done;
   if(t.done)return false;
@@ -590,6 +670,7 @@ const taskBoard=(()=>{
   if(b.hasAttribute('data-reset')){reset();return render()}
   if(b.dataset.label){search.value='@'+b.dataset.label;return render()}
   const t=items.find(x=>x.id===b.closest('article')?.dataset.id);if(!t)return;
+  if(remote&&pending().some(cmd=>cmd.temp_id===t.id))return toast('Sync this new task before editing it.');
   if(b.hasAttribute('data-edit'))return edit(t);
   if(remote){
    if(b.hasAttribute('data-check'))send('item_close',{id:t.id});
