@@ -2,6 +2,9 @@
 <html lang="en" data-t="dark">
 <head>
 <meta charset="utf-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=7d7eae4a-85cb-4527-814f-2174131d6f4a
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>cookin.</title>
 <meta name="theme-color" content="#000000">
@@ -65,7 +68,6 @@ input[type=color]{padding:2px;width:40px;height:40px;flex:none;cursor:pointer}.r
 dialog{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:18px;padding:22px;width:min(92vw,380px);margin:auto}
 dialog::backdrop{background:#000b}
 dialog label{display:block;font-size:13px;color:var(--mu);margin-top:12px}dialog input,dialog select{width:100%;margin-top:4px}
-.key{font:700 20px "JetBrains Mono",monospace;letter-spacing:.04em;text-align:center;padding:16px;border:1px solid var(--bd);border-radius:12px;margin:16px 0;user-select:all}
 #gate{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
 #gate .wm{font-size:48px}#gate p{max-width:340px;color:var(--mu)}#gate input{width:100%;max-width:340px;text-align:center;font:700 18px "JetBrains Mono",monospace}
 #ge{color:#ff6b5e;min-height:20px;font-size:14px}
@@ -75,13 +77,76 @@ body.fs nav,body.fs #chips,body.fs #pre,body.fs #tdy,body.fs .wm,body.fs #gear,b
 body.fs header{justify-content:flex-end}
 @media(min-width:720px){body{padding-bottom:40px}nav{position:static;border:0;padding:0;background:none;gap:4px;width:auto}nav button{flex-direction:row;gap:8px;font-size:14px;padding:8px 16px;border-radius:99px}nav button[aria-current]{background:var(--sf)}#toast{bottom:30px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#gate.loading{background:radial-gradient(ellipse at center,#101405 0%,#000 58%);color:white;gap:0}
+#gate.loading .wm{display:block;font-size:clamp(52px,14vw,82px);letter-spacing:-.065em}
+.loading i{display:inline-block;animation:hop 1.6s infinite}
+.track{height:3px;width:168px;background:#282b20;overflow:hidden;border-radius:3px;margin:24px auto}
+.track:after{content:'';display:block;width:45%;height:100%;background:var(--ac);animation:sweep 1.6s ease-in-out infinite alternate}
+.lines{display:grid;font-size:15px;color:#dadcd4;font-weight:600}
+.lines span{grid-area:1/1;animation:line 12s infinite;opacity:0}
+.lines span:nth-child(2){animation-delay:4s}.lines span:nth-child(3){animation-delay:8s}
+#slow{position:absolute;bottom:10%;color:#bbb;font-size:14px}
+#slow button{color:var(--ac);font-weight:700;padding:12px}
+@keyframes hop{0%,40%,100%{transform:translateY(0)}20%{transform:translateY(-.23em)}}
+@keyframes sweep{from{transform:translateX(0)}to{transform:translateX(123%)}}
+@keyframes line{0%,33%,100%{opacity:0;transform:translateY(5px)}5%,28%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.loading i,.track:after,.lines span{animation:none}.lines span:first-child{opacity:1}}
+
+#tasks{margin:4vh auto 40px;max-width:850px}
+#tasks .pri,#taskForm .pri{font-size:14px;padding:11px 20px}
+.taskTop,.taskTools,.taskRow,.taskMeta{display:flex;align-items:center;gap:10px}
+.taskTop{justify-content:space-between;margin-bottom:24px}
+.taskTop h1{font-size:clamp(30px,5vw,44px);letter-spacing:-.06em}
+.taskTabs{display:flex;overflow:auto;gap:6px;padding-bottom:14px}
+.taskTabs button{white-space:nowrap;border-radius:12px;padding:10px 14px;font-size:14px;background:var(--sf)}
+.taskTabs b{margin-left:8px;font-size:12px;color:var(--mu)}
+.taskTabs [aria-pressed=true]{background:var(--ac);color:black;font-weight:700}
+.taskTabs [aria-pressed=true] b{color:#415100}
+.taskTools{flex-wrap:wrap;font-size:13px;margin-bottom:16px;gap:6px}
+.taskTools input{flex:2 1 180px}.taskTools select{flex:1 1 105px;max-width:100%}
+.taskRow{border-bottom:1px solid var(--bd);padding:16px 4px;align-items:flex-start}
+.taskBody{min-width:0;flex:1;overflow-wrap:anywhere}
+.taskName{text-align:left;padding:0;font-weight:600;width:100%}
+.taskName:hover{text-decoration:underline}
+.taskRow.done .taskName{text-decoration:line-through;color:var(--mu)}
+.taskCheck{border:2px solid var(--flag);color:var(--flag);border-radius:50%;width:22px;height:22px;flex:none;padding:0;font-size:13px}
+.taskCheck:hover{background:var(--flag);color:var(--bg)}
+.taskMeta{flex-wrap:wrap;font-size:12px;color:var(--mu);margin-top:5px;gap:5px 12px}
+.taskMeta button{padding:0}.taskMeta button:hover{color:var(--tx)}
+.taskBody label{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}
+.taskBody input{accent-color:#8aaa16;width:16px;height:16px;flex:none}
+.taskEmpty{text-align:center;border:1px dashed var(--bd);padding:42px 12px;border-radius:18px;margin:12px 0}
+.taskEmpty small{margin-top:8px}
+#taskForm textarea{width:100%;resize:vertical;background:var(--sf);color:var(--tx);border:1px solid var(--bd);border-radius:10px;font:inherit;padding:10px;margin-top:4px}
+#taskForm label{min-width:0}#taskForm input,#taskForm select{font-size:16px;max-width:100%}
+.taskPair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#tasks footer{margin-top:28px;display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+#tasks footer small{margin-right:auto}
+@media(max-width:540px){.taskTools input{flex-basis:100%}.taskTools select{flex-basis:28%;padding:9px 4px}.taskRow{gap:8px}.taskRow .ic{padding:4px}}
 </style>
 </head>
 <body>
-<header>
+<div id="gate" class="loading">
+<b class="wm">cookin<i>.</i></b>
+<div class="track" role="status" aria-label="Loading cookin"></div>
+<div class="lines" aria-hidden="true"><span>One page. One problem. One start.</span><span>Give the next minute your full attention.</span><span>Clock in. Lock in.</span></div>
+<div id="slow" hidden>Taking longer than usual. <button onclick="location.reload()">Reload</button></div>
+</div>
+<script>
+const splashHTML=document.getElementById('gate').innerHTML;
+let splashStart=performance.now(),slowTimer;
+function armReload(){
+ clearTimeout(slowTimer);
+ slowTimer=setTimeout(()=>{const el=document.getElementById('slow');if(el)el.hidden=false},15000);
+}
+armReload();
+</script>
+<header inert>
 <b class="wm">cookin<i>.</i></b>
 <nav aria-label="Primary">
 <button data-a="nav" data-v="timer"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>Timer</button>
+<button data-a="nav" data-v="tasks"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m7 12 3 3 7-7"/></svg>Tasks</button>
 <button data-a="nav" data-v="history"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>History</button>
 <button data-a="nav" data-v="stats"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Statistics</button>
 </nav>
@@ -89,7 +154,7 @@ body.fs header{justify-content:flex-end}
 <button data-a="fs" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 <button id="gear" data-a="nav" data-v="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></div>
 </header>
-<main>
+<main inert>
 <section id="timer">
 <div id="chips"></div><div id="clk" role="timer">00:00:00</div><div id="ctl"></div><div id="tk" hidden></div>
 <div id="pre"></div>
@@ -105,33 +170,52 @@ body.fs header{justify-content:flex-end}
 <div class="sum"><div><small>Total</small><b id="s1"></b></div><div><small>Cookin Coins</small><b id="s4"></b></div><div><small>Daily average</small><b id="s2"></b></div></div>
 <div id="ro"></div><div id="ch"></div><h2>Subjects</h2><div id="bk"></div>
 </section>
+<section id="tasks" hidden>
+<div class="taskTop"><div><h1>Tasks</h1><small id="taskCount"></small></div><button class="pri" id="taskAdd">＋ Add task</button></div>
+<div class="taskTabs" id="tdBar" style="align-items:center;flex-wrap:wrap">
+<button id="tdLocal" aria-pressed="true">Local</button><button id="tdCloud">Connect Todoist</button>
+<button id="tdRefresh" hidden>Sync now</button><button id="tdDisconnect" hidden>Disconnect</button>
+<small id="tdStatus" role="status"></small></div>
+<form id="tdPanel" hidden autocomplete="off" style="padding:16px;background:var(--sf);border-radius:14px;margin-bottom:16px">
+<b>Connect Todoist</b>
+<small style="margin:8px 0">Use your <a style="color:var(--tx)" href="https://app.todoist.com/app/settings/integrations/developer" target="_blank" rel="noreferrer">personal API token</a>. Changes in the Todoist list update your account. Local tasks stay separate.</small>
+<div class="taskTools"><input required type="password" autocomplete="off" name="secret" aria-label="Todoist API token" placeholder="Paste API token"><button class="pri">Connect</button></div>
+<small>Token kept in memory until reload, sign-out or disconnect.</small></form>
+<div class="taskTabs" id="taskTabs"></div>
+<div class="taskTools">
+<input type="search" id="taskSearch" placeholder="Search tasks, notes, labels…" aria-label="Search tasks">
+<select id="taskProject" aria-label="Project"></select>
+<select id="taskPriority" aria-label="Priority"><option value="">All priorities</option><option value="1">P1 · Urgent</option><option value="2">P2 · High</option><option value="3">P3 · Medium</option><option value="4">P4 · Normal</option></select>
+<select id="taskSort" aria-label="Sort tasks"><option value="due">Due date</option><option value="priority">Priority</option><option value="new">Newest</option><option value="az">A–Z</option></select>
+</div>
+<div id="taskList"></div>
+<footer><small>Saved in this browser only</small><button class="ic" id="taskExport">Back up</button><button class="ic" id="taskImport">Restore</button><input hidden type="file" id="taskFile" accept=".json"></footer>
+</section>
 <section id="settings" hidden>
 <h2>Subjects</h2><div id="sl"></div>
 <div class="row"><input class="tx" id="nsn" placeholder="New subject" maxlength="50"><button class="ic" data-a="as">Add</button></div>
 <h2>Daily goal (minutes)</h2><input id="goal" type="number" min="0" max="1440" step="5" placeholder="No goal">
 <h2>Theme</h2><div class="seg"><button data-a="th" data-v="system">System</button><button data-a="th" data-v="light">Light</button><button data-a="th" data-v="dark">Dark</button></div>
-<h2>Recovery key</h2><p class="mu" style="font-size:14px;max-width:480px">Rotating creates a new key and signs out every other device until it enters the new key.</p>
-<div class="btns"><button data-a="rot">Rotate recovery key</button></div>
 <h2>Connected devices</h2><div id="dv"></div>
 <h2>Sync</h2><p id="sy" class="mu"></p>
 <h2>Data</h2><div class="btns"><button data-a="ex">Export CSV</button><button data-a="ej">Export JSON</button><button data-a="so">Sign out</button></div>
 </section>
 </main>
-<div id="gate"></div>
+
 <dialog id="md"></dialog>
 <div id="toast" role="status"></div>
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,query,orderBy,serverTimestamp,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,query,orderBy,serverTimestamp,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,writeBatch,runTransaction}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ===== CONFIG: paste your web app config from Firebase console (same project as the Android app) ===== */
 const FB={apiKey:'AIzaSyBAYrF2Pfk9XR6zA883BN6CTuFI6Ed5huk',authDomain:'gen-lang-client-0939008482.firebaseapp.com',projectId:'gen-lang-client-0939008482',storageBucket:'gen-lang-client-0939008482.firebasestorage.app',messagingSenderId:'1012967991174',appId:'1:1012967991174:web:5f80eed73b1a7fd5742e07'};
 const DATABASE_ID='ai-studio-android-studytra-e4dadfd2-8b6e-44bf-914a-ae049067f2ed';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],p=n=>String(n).padStart(2,'0');
-const rid=x=>x+crypto.randomUUID().replace(/-/g,''),ms=t=>t&&t.toMillis?t.toMillis():Date.now(),PAL=['#4D8BFF','#B85D43','#5E5496','#FFB020','#2DD4BF','#F472B6'],AL='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const rid=x=>x+crypto.randomUUID().replace(/-/g,''),ms=t=>t&&t.toMillis?t.toMillis():Date.now(),PAL=['#4D8BFF','#B85D43','#5E5496','#FFB020','#2DD4BF','#F472B6'];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())};
 const sod=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
@@ -145,51 +229,68 @@ const M=$('#md');const modal=h=>{M.innerHTML=h;if(!M.open)M.showModal()};
 const S={uid:null,ok:false,prof:null,subs:[],ses:[],devs:[],tm:null,sel:null,pend:false};
 let view='timer',hm=new Date(),selDay=dk(Date.now()),R='week',editId=null,PRE=0,DM={},base=0,U=[],ringId=null,ringH=null,ac=null,wl=null;
 let DEV=localStorage.getItem('cookin.dev')||'';const newDev=()=>{DEV=rid('web_');localStorage.setItem('cookin.dev',DEV)};if(!DEV)newDev();
-const OK=()=>'cookin.ok.'+S.uid;
 const P=x=>`users/${S.uid}/${x}`;
 
 if(FB.apiKey.startsWith('YOUR')){gate('cfg')}
 const app=FB.apiKey.startsWith('YOUR')?null:initializeApp(FB);
 const auth=app&&getAuth(app),db=app&&initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})},DATABASE_ID);
 
-/* ---------- recovery key crypto (PBKDF2-SHA256, 100k iterations, 256-bit, lowercase hex) ---------- */
-const hex=u=>[...u].map(b=>p(b.toString(16)).padStart(2,'0')).join('');
-const unhex=h=>Uint8Array.from((h||'').match(/../g)||[],x=>parseInt(x,16));
-function genKey(){let o='';while(o.length<16)for(const b of crypto.getRandomValues(new Uint8Array(32)))if(b<248&&o.length<16)o+=AL[b%31];return o.match(/.{4}/g).join('-')}
-async function hashKey(k,salt){const n=k.replace(/[-\s]/g,'').toUpperCase();const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(n),'PBKDF2',false,['deriveBits']);
-return hex(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:1e5},key,256)))}
-
-/* ---------- gate (sign-in, key, create) ---------- */
-function gate(k,x){const g=$('#gate');g.hidden=false;const wm='<b class="wm">cookin<i>.</i></b>';
+/* ---------- Google sign-in ---------- */
+let generation=0;
+function splash(){
+ const g=$('#gate');
+ if(g.classList.contains('loading'))return;
+ g.hidden=false;g.className='loading';g.innerHTML=splashHTML;
+ splashStart=performance.now();armReload();
+}
+function gate(k,x){clearTimeout(slowTimer);$('#gate').className='';const g=$('#gate');g.hidden=false;const wm='<b class="wm">cookin<i>.</i></b>';
 const so='<button class="ic" data-a="so">Use another account</button>';
 g.innerHTML={
 cfg:wm+'<p>Add your Firebase web config at the top of the script in this file, then reload.</p>',
 login:wm+'<p>Clock in. Lock in.</p><button class="pri" data-a="gl">Continue with Google</button><div id="ge"></div>',
-key:wm+'<p>Enter your recovery key to unlock this device.</p><input id="rk" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" maxlength="19"><div id="ge"></div><button class="pri" data-a="vk">Verify</button>'+so,
-create:wm+'<p>No profile on this account yet. Creating one generates a recovery key. Lose it and every signed-in device, and the profile cannot be recovered.</p><button class="pri" data-a="cp">Create profile</button>'+so,
-show:wm+'<p>Your recovery key. Save it somewhere safe. It is shown only once.</p><div class="key">'+esc(x)+'</div><div class="btns"><button data-a="cpy" data-k="'+esc(x)+'">Copy</button></div><button class="pri" data-a="cont">I saved it</button>',
 err:wm+'<p>'+esc(x)+'</p><button class="pri" data-a="boot">Retry</button>'+so}[k]}
 const gerr=m=>{const e=$('#ge');if(e)e.textContent=m};
 
-if(auth)onAuthStateChanged(auth,u=>{stopL();S.ok=false;S.uid=u?u.uid:null;u?boot():gate('login')});
-async function boot(){try{const ps=await getDoc(doc(db,P('profile/main')));
-if(!ps.exists())return gate('create');S.prof=ps.data();
-if(+localStorage.getItem(OK())!==S.prof.keyVersion)return gate('key');
-const d=await getDoc(doc(db,P('devices/'+DEV)));if(d.exists()&&d.data().revoked){newDev();localStorage.removeItem(OK());return gate('key')}
-await regDev();enter()}catch(e){gate('err','Could not reach the server. '+(e.code||e.message))}}
-async function regDev(){const r=doc(db,P('devices/'+DEV)),t=serverTimestamp(),s=await getDoc(r);
-const ua=navigator.userAgent,b=/Edg/.test(ua)?'Edge':/Chrome/.test(ua)?'Chrome':/Firefox/.test(ua)?'Firefox':'Safari',os=/Windows/.test(ua)?'Windows':/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':/Mac/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'device';
-const f={keyVersion:S.prof.keyVersion,lastActiveAt:t,updatedAt:t};
-if(s.exists())await updateDoc(r,f);else await setDoc(r,{deviceName:b+' on '+os,platform:'Web',revoked:false,createdAt:t,...f})}
-function revoked(){newDev();localStorage.removeItem(OK());toast('This device was signed out.');signOut(auth)}
-function enter(){S.ok=true;$('#gate').hidden=true;listen();go('timer')}
+if(auth)onAuthStateChanged(auth,u=>{generation++;stopL();if($("#taskForm")){M.close();M.innerHTML=""}taskBoard.clear();$("header").inert=$("main").inert=true;Object.assign(S,{ok:false,prof:null,subs:[],ses:[],devs:[],tm:null,sel:null,pend:false});S.uid=u?u.uid:null;u?boot():gate('login')},e=>gate('err',e.message));
+async function boot(){if(!S.uid)return location.reload();const id=++generation;splash();stopL();let step='load your profile';try{const ps=await getDoc(doc(db,P('profile/main')));
+if(id!==generation)return;
+step='create your profile';
+const profile=ps.exists()?ps.data():await newProfile();
+if(id!==generation)return;
+S.prof=profile;
+step='read this device record';
+if(!await regDev(action=>{step=action},id)||id!==generation)return;
+step='load your dashboard';
+await Promise.all([listen(),new Promise(done=>setTimeout(done,Math.max(0,2400-(performance.now()-splashStart))))]);
+if(id!==generation)return;
+S.ok=true;go('timer');clearTimeout(slowTimer);
+$('#gate').hidden=true;$('#gate').className='';
+$('header').inert=$('main').inert=false;
+}catch(e){if(id!==generation)return;S.ok=false;stopL();console.error('Could not '+step,e);gate('err','Could not '+step+' ('+(e.code||e.message)+').')}}
+async function regDev(report,id){const r=doc(db,P('devices/'+DEV)),t=serverTimestamp(),s=await getDoc(r);
+if(id!==generation)return false;
+if(s.exists()&&s.data().revoked){await revoked();return false}const ua=navigator.userAgent,b=/Edg/.test(ua)?'Edge':/Chrome/.test(ua)?'Chrome':/Firefox/.test(ua)?'Firefox':'Safari',os=/Windows/.test(ua)?'Windows':/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':/Mac/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'device';
+// Preserve the original Firestore device schema for existing accounts.
+report(s.exists()?'update this device record':'create this device record');
+const f={keyVersion:S.prof.keyVersion??1,lastActiveAt:t,updatedAt:t};
+if(s.exists())await updateDoc(r,f);else await setDoc(r,{deviceName:b+' on '+os,platform:'Web',revoked:false,createdAt:t,...f});return true}
+function revoked(){newDev();toast('This device was signed out.');return signOut(auth)}
+
 function stopL(){U.forEach(f=>f());U=[]}
-function listen(){const sn=(r,f,o)=>U.push(o?onSnapshot(r,o,f):onSnapshot(r,f));
-sn(doc(db,P('profile/main')),s=>{if(!s.exists())return;S.prof=s.data();if(+localStorage.getItem(OK())!==S.prof.keyVersion){stopL();S.ok=false;return gate('key')}render()});
+function listen(){
+const initial=[];
+const sn=(r,f,o)=>initial.push(new Promise((resolve,reject)=>{
+ const failed=e=>{if(!S.ok)return reject(e);console.error('Firestore sync failed',e);toast('Sync failed ('+e.code+'). Reload to retry.')};
+ U.push(onSnapshot(r,o||{},snapshot=>{
+  try{Promise.resolve(f(snapshot)).then(resolve,failed)}catch(e){failed(e)}
+ },failed));
+}));
+sn(doc(db,P('profile/main')),s=>{if(!s.exists())return;S.prof=s.data();render()});
 sn(collection(db,P('subjects')),s=>{S.subs=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.archived).sort((a,b)=>a.sortOrder-b.sortOrder);if(!S.subs.find(x=>x.id==S.sel))S.sel=S.subs[0]&&S.subs[0].id;render()});
 sn(query(collection(db,P('sessions')),orderBy('startTimeMillis','desc')),s=>{S.pend=s.metadata.hasPendingWrites;S.ses=s.docs.map(d=>{const x=d.data();return{id:d.id,sub:x.subjectId,sn:x.subjectName,sc:x.subjectColorHex,s:x.startTimeMillis,e:x.endTimeMillis,d:x.durationSeconds*1000,src:x.source}});render()},{includeMetadataChanges:true});
 sn(doc(db,P('timer/active')),s=>{S.tm=s.exists()?s.data():null;render()});
-sn(collection(db,P('devices')),s=>{S.devs=s.docs.map(d=>({id:d.id,...d.data()}));const me=S.devs.find(x=>x.id==DEV);if(me&&me.revoked)return revoked();render()})}
+sn(collection(db,P('devices')),s=>{S.devs=s.docs.map(d=>({id:d.id,...d.data()}));const me=S.devs.find(x=>x.id==DEV);if(me&&me.revoked)return revoked();render()});
+return Promise.all(initial)}
 
 /* ---------- time helpers ---------- */
 function dist(s){const span=s.e-s.s;if(span<=0)return[[s.s,s.d]];const r=[];let a=s.s;while(a<s.e){const h=new Date(a);h.setMinutes(60,0,0);const b=Math.min(h.getTime(),s.e);r.push([a,s.d*(b-a)/span]);a=b}return r}
@@ -230,10 +331,16 @@ const r=doc(db,P('sessions/'+id));if(isNew)await setDoc(r,{...f,source:o.src||'m
 async function addSub(name,color){const n=serverTimestamp(),mx=S.subs.reduce((a,b)=>Math.max(a,b.sortOrder),-1);
 await setDoc(doc(db,P('subjects/'+rid('sub_'))),{name,colorHex:color||PAL[S.subs.length%6],archived:false,sortOrder:Math.min(10000,mx+1),createdAt:n,updatedAt:n})}
 const pset=o=>updateDoc(doc(db,P('profile/main')),{...o,updatedAt:serverTimestamp()});
-async function newProfile(){const key=genKey(),salt=crypto.getRandomValues(new Uint8Array(16)),n=serverTimestamp();
-await setDoc(doc(db,P('profile/main')),{userId:S.uid,recoveryKeyHash:await hashKey(key,salt),recoveryKeySalt:hex(salt),keyVersion:1,dailyGoalMinutes:0,themeMode:'system',createdAt:n,updatedAt:n});
-const b=writeBatch(db);[['Physics',PAL[0]],['Chemistry',PAL[1]],['Maths',PAL[2]]].forEach(([nm,c],i)=>b.set(doc(db,P('subjects/'+rid('sub_'))),{name:nm,colorHex:c,archived:false,sortOrder:i,createdAt:n,updatedAt:n}));await b.commit();
-S.prof=(await getDoc(doc(db,P('profile/main')))).data();localStorage.setItem(OK(),1);return key}
+function newProfile(){
+const ref=doc(db,P('profile/main')),userId=S.uid,subjects=collection(db,P('subjects'));
+return runTransaction(db,async tx=>{
+ const existing=await tx.get(ref);
+ if(existing.exists())return existing.data();
+ const n=serverTimestamp(),profile={userId,keyVersion:1,dailyGoalMinutes:0,themeMode:'system',createdAt:n,updatedAt:n};
+ tx.set(ref,profile);
+ ['Physics','Chemistry','Maths'].forEach((name,i)=>tx.set(doc(subjects,rid('sub_')),{name,colorHex:PAL[i],archived:false,sortOrder:i,createdAt:n,updatedAt:n}));
+ return profile;
+})}
 
 /* ---------- views ---------- */
 function rT(){const t=tmr();$('#chips').innerHTML=S.subs.map(s=>`<button class="chip ${s.id==(t?t.subjectId:S.sel)?'on':''}" ${t?'disabled':''} data-a="sel" data-s="${s.id}"><i style="background:${s.colorHex}"></i>${esc(s.name)}</button>`).join('')+(t?'':'<button class="chip" data-a="qa" aria-label="Add subject">+</button>');
@@ -272,8 +379,8 @@ $('#sy').textContent=!navigator.onLine?'Offline. Changes are saved here and will
 const mq=matchMedia('(prefers-color-scheme:light)');
 function theme(){const m=S.prof?S.prof.themeMode:'system',l=m=='light'||(m=='system'&&mq.matches);document.documentElement.dataset.t=l?'light':'dark';$('meta[name=theme-color]').content=l?'#ffffff':'#000000'}
 mq.onchange=theme;
-function go(v){view=v;['timer','history','stats','settings'].forEach(x=>$('#'+x).hidden=x!=v);$$('nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.v==v));$('#gear').classList.toggle('on',v=='settings');render()}
-function render(){if(!S.ok||!S.prof)return;DM=dayMap();theme();$('#cc').textContent=coins(S.ses.reduce((a,s)=>a+s.d,0))+' CC';({timer:rT,history:rH,stats:rS,settings:rSet})[view]()}
+function go(v){view=v;['timer','tasks','history','stats','settings'].forEach(x=>$('#'+x).hidden=x!=v);$$('nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.v==v));$('#gear').classList.toggle('on',v=='settings');render()}
+function render(){if(!S.ok||!S.prof)return;DM=dayMap();theme();$('#cc').textContent=coins(S.ses.reduce((a,s)=>a+s.d,0))+' CC';({timer:rT,tasks:renderTasks,history:rH,stats:rS,settings:rSet})[view]()}
 function sesForm(id){const s=id?S.ses.find(x=>x.id==id):null;editId=id||null;
 const a=s?s.s:new Date(selDay+'T09:00').getTime(),b=s?s.e:new Date(selDay+'T10:00').getTime();
 modal(`<form id="f"><b style="font-size:18px">${s?'Edit':'Add'} session</b><label>Subject<select name="fs">${S.subs.map(u=>`<option value="${u.id}" ${(s?s.sub:S.sel)==u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></label><label>Date<input type="date" name="fd" value="${dk(a)}" required></label><label>Start<input type="time" name="ft" value="${tm(a)}" required></label><label>End<input type="time" name="fe" value="${tm(b)}" required></label><div class="btns" style="margin-top:20px"><button class="pri" style="padding:10px 26px;font-size:15px">Save</button><button type="button" data-a="cx">Cancel</button></div></form>`)}
@@ -283,6 +390,249 @@ document.addEventListener('fullscreenchange',()=>{const f=!!document.fullscreenE
 document.addEventListener('visibilitychange',()=>{if(document.fullscreenElement&&document.visibilityState=='visible')lock()});
 const dl=(n,t,x)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:t}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3)};
 const guard=f=>async(...a)=>{try{await f(...a)}catch(e){toast('Something failed: '+(e.code||e.message))}};
+
+function renderTasks(){taskBoard.render()}
+const taskBoard=(()=>{
+ const root=$('#tasks'),project=$('#taskProject'),priority=$('#taskPriority'),sort=$('#taskSort'),search=$('#taskSearch');
+ let owner='',items=[],tab='All',day='';
+ const key=()=> 'cookin.tasks.v1.'+owner;
+ const today=()=>dk(Date.now());
+ function shift(date,n){const d=new Date(date+'T12:00');d.setDate(d.getDate()+n);return dk(d)}
+
+ let token='',remote=false,busy=false,epoch=0,cursor='*',status='',last=0;
+ let cloud=new Map(),folders=new Map();
+ const panel=$('#tdPanel'),bar=$('#tdBar');
+ function paint(){
+  $('#tdStatus').textContent=busy?'Syncing…':status;
+  $('#tdLocal').setAttribute('aria-pressed',!remote);
+  $('#tdCloud').setAttribute('aria-pressed',remote);
+  $('#tdCloud').textContent=token?'Todoist':'Connect Todoist';
+  $('#tdRefresh').hidden=!token;
+  $('#tdDisconnect').hidden=!token&&!busy;
+  $('#tasks footer').hidden=remote;
+  $('#taskAdd').disabled=remote&&busy;
+  $('#taskList').inert=remote&&busy;
+ }
+ function switchList(value){
+  remote=value;reset();
+  items=remote?[...cloud.values()]:JSON.parse(localStorage.getItem(key())||'[]');
+  paint();render()
+ }
+ function disconnect(){
+  epoch++;token='';busy=false;cursor='*';status='';last=0;
+  cloud.clear();folders.clear();panel.reset();panel.hidden=true;
+  remote=false;paint()
+ }
+ function taskFrom(x){
+  const folder=folders.get(x.project_id);
+  return {id:x.id,title:x.content,notes:x.description||'',project:folder&&!folder.is_inbox_project&&!folder.inbox_project?folder.name:'',
+   projectId:x.project_id,priority:5-x.priority,labels:x.labels||[],due:x.due?.date?.slice(0,10)||'',special:!!(x.due?.is_recurring||x.due?.datetime||x.due?.date?.includes('T')),
+   steps:[],created:Date.parse(x.added_at)||0,done:0,parent:x.parent_id}
+ }
+ async function sync(candidate=token,commands=[],connecting=false){
+  if(!candidate||busy||!S.ok||owner!==S.uid)return false;
+  const run=epoch;busy=true;paint();
+  const restored=()=>run===epoch&&owner===S.uid&&S.ok;
+  try{
+   const body=new URLSearchParams({sync_token:cursor,resource_types:JSON.stringify(['items','projects']),commands:JSON.stringify(commands)});
+   const local=location.origin==='http://localhost:48173';
+   let endpoint='/api/todoist';
+   if(local){
+    const probe=await fetch('/api/cookin-version',{cache:'no-store'});
+    if(probe.status===404){
+     const helper='http://localhost:48174/api/';
+     const version=await fetch(helper+'cookin-version',{cache:'no-store',redirect:'error'}).catch(()=>null);
+     if(!version?.ok||await version.text()!=='todoist-v1')throw Error('Old server detected. Run start-local.cmd again and refresh.');
+     endpoint=helper+'todoist';
+    }
+   }
+   if(!restored())return false;
+   const res=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+candidate},body,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000)});
+   if(res.status===404)throw Error(res.headers.get('X-Cookin-Upstream')==='todoist'?'Todoist returned 404. Check the requested task or endpoint.':'Todoist route missing. Restart start-local.cmd or redeploy the Netlify config.');
+   if(!restored())return false;
+   if(!res.ok)throw Error([401,403].includes(res.status)?'Access denied. Check your Todoist token.':res.status===429?'Rate limited. Try again later.':'Sync unavailable ('+res.status+'). Check the server.');
+   const data=await res.json();
+   if(!restored())return false;
+   if(!data.sync_token||cursor==='*'&&!Array.isArray(data.items))throw Error('Unexpected Todoist response.');
+   for(const cmd of commands)if(data.sync_status?.[cmd.uuid]!=='ok')throw Error('Todoist rejected the change. Check permissions and refresh.');
+   if(cursor==='*'||data.full_sync){cloud.clear();folders.clear()}
+   for(const p of data.projects||[])p.is_deleted?folders.delete(p.id):folders.set(p.id,p);
+   for(const t of cloud.values()){
+    const p=folders.get(t.projectId);t.project=p&&!p.is_inbox_project&&!p.inbox_project?p.name:''
+   }
+   for(const x of data.items||[]){
+    if(x.is_deleted||x.checked||x.completed_at)cloud.delete(x.id);
+    else cloud.set(x.id,taskFrom(x))
+   }
+   cursor=data.sync_token;token=candidate;last=Date.now();
+   status='Synced '+tm(last);
+   if(connecting){panel.reset();panel.hidden=true;switchList(true)}
+   else if(remote){items=[...cloud.values()];render()}
+   return true
+  }catch(e){
+   if(restored()){
+    status=e.name==='Error'?e.message:'Could not reach Todoist. Check your connection and refresh.';
+    if(commands.length)status+=' Refresh before retrying.';
+    if(M.open&&$('#tdFormError'))$('#tdFormError').textContent=status;
+   }
+   return false
+  }finally{if(run===epoch){busy=false;paint()}}
+ }
+ function send(type,args){
+  const cmd={type,args,uuid:crypto.randomUUID()};
+  if(type==='item_add')cmd.temp_id=crypto.randomUUID();
+  return sync(token,[cmd])
+ }
+ $('#tdLocal').onclick=()=>{if(!busy){panel.hidden=true;panel.reset();switchList(false)}};
+ $('#tdCloud').onclick=()=>{
+  if(busy)return;
+  if(token){switchList(true);sync()}
+  else{panel.hidden=!panel.hidden;panel.reset();if(!panel.hidden)panel.elements.secret.focus()}
+ };
+ $('#tdRefresh').onclick=()=>sync();
+ $('#tdDisconnect').onclick=()=>{disconnect();switchList(false)};
+ panel.onsubmit=e=>{e.preventDefault();const value=panel.elements.secret.value.trim();panel.reset();if(value)sync(value,[],true)};
+ setInterval(()=>{if(remote&&view==='tasks'&&!document.hidden&&!M.open&&Date.now()-last>=60000)sync()},60000);
+ function matches(t,v){
+  if(v==='Completed')return !!t.done;
+  if(t.done)return false;
+  if(v==='Today')return t.due===day;
+  if(v==='Upcoming')return t.due>day;
+  if(v==='Overdue')return !!t.due&&t.due<day;
+  if(v==='Inbox')return !t.project;
+  return true
+ }
+ const projects=()=>[...new Set(items.map(t=>t.project).filter(Boolean))].sort();
+ const options=()=>projects().map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join('');
+ function render(){
+  if(!S.ok||view!=='tasks')return;
+  if(owner!==S.uid){
+   owner=S.uid;items=[];reset();sort.value='due';
+   items=JSON.parse(localStorage.getItem(key())||'[]')
+  }
+  day=today();
+  const p=project.value;
+  project.innerHTML='<option value="">All projects</option>'+options();
+  if(projects().includes(p))project.value=p;
+  const tabs=['All','Inbox','Today','Upcoming','Overdue'];if(!remote)tabs.push('Completed');
+  $('#taskTabs').innerHTML=tabs.map(v=>'<button data-tab="'+v+'" aria-pressed="'+(v===tab)+'">'+v+'<b>'+items.filter(t=>matches(t,v)).length+'</b></button>').join('');
+  const q=search.value.trim().toLowerCase();
+  const rows=items.filter(t=>matches(t,tab)&&(!project.value||t.project===project.value)&&(!priority.value||t.priority===+priority.value)&&[t.title,t.notes,t.project,...t.labels.map(l=>'@'+l),...t.steps.map(x=>x.title)].join(' ').toLowerCase().includes(q));
+  const byDate=(a,b)=>(a.due||'z').localeCompare(b.due||'z');
+  rows.sort(({due:(a,b)=>byDate(a,b)||a.priority-b.priority,priority:(a,b)=>a.priority-b.priority||byDate(a,b),new:(a,b)=>b.created-a.created,az:(a,b)=>a.title.localeCompare(b.title)})[sort.value]);
+  $('#taskCount').textContent=items.filter(t=>!t.done).length+' open · '+(remote?'Todoist':items.filter(t=>t.done&&dk(t.done)===day).length+' completed today');
+  $('#taskList').innerHTML=rows.map(row).join('')||'<div class="taskEmpty"><b>'+(items.length?'No tasks in this view':'What’s on your list?')+'</b><small>'+(items.length?'Try another filter or add a task.':'Add your first task to get started.')+'</small>'+(items.length?'<button class="ic" data-reset>Show all open tasks</button>':'')+'</div>'
+ }
+ function row(t){
+  const late=!t.done&&t.due&&t.due<day;
+  const date=t.due===day?'Today':t.due===shift(day,1)?'Tomorrow':t.due?new Date(t.due+'T12:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:t.due.slice(0,4)===day.slice(0,4)?undefined:'numeric'}):'';
+  const flag=['','#ef5656','#ed922f','#598bff','var(--mu)'][t.priority];
+  return '<article class="taskRow '+(t.done?'done':'')+'" data-id="'+esc(t.id)+'" style="--flag:'+flag+'"><button class="taskCheck" data-check aria-label="'+(t.done?'Reopen ':'Complete ')+esc(t.title)+'">'+(t.done?'✓':'')+'</button><div class="taskBody"><button class="taskName" data-edit>'+(t.parent?'↳ ':'')+esc(t.title)+'</button>'+
+  (t.notes?'<small>'+esc(t.notes)+'</small>':'')+
+  '<div class="taskMeta"><span style="color:var(--flag)">P'+t.priority+'</span>'+(date?'<span '+(late?'style="color:#ed5555"':'')+'>'+date+'</span>':'')+
+  '<span>'+(t.project?'# '+esc(t.project):'Inbox')+'</span>'+t.labels.map(l=>'<button data-label="'+esc(l)+'">@'+esc(l)+'</button>').join('')+
+  (t.steps.length?'<span>✓ '+t.steps.filter(x=>x.done).length+'/'+t.steps.length+'</span>':'')+
+  (late&&!t.special?'<button data-postpone>Move to today</button>':'')+'</div>'+
+  t.steps.map((x,i)=>'<label><input type="checkbox" data-step="'+i+'" '+(x.done?'checked':'')+'>'+(x.done?'<s>'+esc(x.title)+'</s>':'<span>'+esc(x.title)+'</span>')+'</label>').join('')+
+  '</div><button class="ic" data-edit aria-label="Edit task">Edit</button></article>'
+ }
+ function reset(){tab='All';search.value=priority.value=project.value=''}
+ function save(next){
+  if(remote)return false;
+  if(!S.ok||owner!==S.uid)return false;
+  try{localStorage.setItem(key(),JSON.stringify(next))}
+  catch{alert('Could not save tasks. Check browser storage.');render();return false}
+  items=next;render();return true
+ }
+ function edit(t){
+  const uid=owner;
+  modal('<form id="taskForm"><strong>'+(t?'Edit task':'New task')+'</strong><label>Task<input name="titleText" required autofocus maxlength="240" placeholder="What needs doing?"></label><label>Notes<textarea name="notes" rows="2" maxlength="5000"></textarea></label><div class="taskPair"><label>Due date<input type="date" name="due"></label><label>Priority<select name="priority">'+priority.innerHTML.slice(priority.innerHTML.indexOf("</option>")+9)+'</select></label></div><label>Project<input name="project" list="projectNames" placeholder="Inbox" maxlength="80"></label><datalist id="projectNames">'+options()+'</datalist><label>Labels · comma separated<input name="labels" placeholder="revision, school"></label><label>Subtasks · one per line<textarea name="steps" rows="3"></textarea></label><div class="btns"><button class="pri">Save task</button><button type="button" data-a="cx">Cancel</button>'+(t?'<button type="button" id="taskDelete" style="color:#ed5555">Delete</button>':'')+'</div></form>');
+  const form=$('#taskForm'),f=form.elements;
+  f.titleText.value=t?.title||'';f.notes.value=t?.notes||'';
+  f.project.value=t?.project??project.value;f.priority.value=t?.priority||priority.value||4;
+  f.due.value=t?.due??(tab==='Today'?day:tab==='Upcoming'?shift(day,1):'');
+  f.labels.value=t?.labels.join(', ')||'';f.steps.value=t?.steps.map(x=>x.title).join('\n')||'';
+  if(remote){
+   f.steps.parentElement.hidden=true;
+   const select=document.createElement('select');select.name='project';
+   for(const p of folders.values())if(!p.is_archived)select.add(new Option(p.name,p.id,false,t?t.projectId===p.id:project.value?p.name===project.value:p.is_inbox_project||p.inbox_project));
+   f.project.replaceWith(select);select.disabled=!!t;
+   if(t?.special){f.due.disabled=true;f.due.title='Edit timed or recurring dates in Todoist'}
+   form.insertAdjacentHTML('afterbegin','<small>Changes save directly to Todoist.</small><small id="tdFormError" role="alert" style="color:#ed5555"></small>');
+   if(t)$('#taskDelete').onclick=async()=>{
+    if(confirm('Delete this task and its subtasks from Todoist?')&&await send('item_delete',{id:t.id})&&M.contains(form))M.close()
+   }
+  }
+  if(t&&!remote)$('#taskDelete').onclick=()=>{if(confirm('Delete this task and its subtasks?')&&save(items.filter(x=>x.id!==t.id)))M.close()};
+  form.onsubmit=async e=>{
+   e.preventDefault();if(uid!==S.uid||!S.ok)return;
+   const title=f.titleText.value.trim();if(!title)return f.titleText.focus();
+   const old=[...(t?.steps||[])];
+   const steps=f.steps.value.split('\n').map(x=>x.trim()).filter(Boolean).map(title=>{
+    const i=old.findIndex(x=>x.title===title);return i<0?{title,done:false}:old.splice(i,1)[0]
+   });
+   const task={...t,id:t?.id||rid('task_'),title,notes:f.notes.value.trim(),due:f.due.value,project:f.project.value.trim(),priority:+f.priority.value,labels:[...new Set(f.labels.value.split(',').map(l=>l.trim().replace(/^@/,'')).filter(Boolean))],steps,created:t?.created||Date.now(),updated:Date.now(),done:t?.done||0};
+   if(remote){
+    const args={content:title,description:task.notes,labels:task.labels,priority:5-task.priority};
+    if(t)args.id=t.id;else if(f.project.value)args.project_id=f.project.value;
+    if(!t?.special&&task.due!==(t?.due||''))args.due=task.due?{date:task.due}:null;
+    if(await send(t?'item_update':'item_add',args)&&M.contains(form)){M.close();if(!t){reset();render()}}
+    return
+   }
+   if(!t)reset();
+   if(save(t?items.map(x=>x.id===t.id?task:x):[task,...items])){M.close();toast(t?'Task updated':'Task added')}
+  }
+ }
+ root.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='taskAdd')return edit();
+  if(b.dataset.tab){tab=b.dataset.tab;project.value='';return render()}
+  if(b.hasAttribute('data-reset')){reset();return render()}
+  if(b.dataset.label){search.value='@'+b.dataset.label;return render()}
+  const t=items.find(x=>x.id===b.closest('article')?.dataset.id);if(!t)return;
+  if(b.hasAttribute('data-edit'))return edit(t);
+  if(remote){
+   if(b.hasAttribute('data-check'))send('item_close',{id:t.id});
+   else if(b.hasAttribute('data-postpone'))send('item_update',{id:t.id,due:{date:today()}});
+   return
+  }
+  const patch=b.hasAttribute('data-check')?{done:t.done?0:Date.now()}:{due:today()};
+  save(items.map(x=>x===t?{...t,...patch,updated:Date.now()}:x))
+ };
+ root.onchange=e=>{
+  const i=e.target.dataset.step;if(i===undefined)return;
+  const id=e.target.closest('article').dataset.id;
+  save(items.map(t=>t.id===id?{...t,updated:Date.now(),steps:t.steps.map((x,j)=>j===+i?{...x,done:e.target.checked}:x)}:t))
+ };
+ search.oninput=priority.onchange=sort.onchange=render;
+ project.onchange=()=>{if(tab==='Inbox')tab='All';render()};
+ $('#taskExport').onclick=()=>!remote&&dl('cookin-tasks-'+today()+'.json','application/json',JSON.stringify({version:1,tasks:items},null,2));
+ $('#taskImport').onclick=()=>$('#taskFile').click();
+ $('#taskFile').onchange=async e=>{
+  if(remote)return;const file=e.target.files[0],uid=owner;e.target.value='';if(!file)return;
+  try{
+   const data=JSON.parse(await file.text());
+   if(data.version!==1||!Array.isArray(data.tasks))throw Error();
+   const ids=new Set(items.map(t=>t.id)),extra=[];
+   for(const t of data.tasks){
+    if(typeof t.id!=='string'||!/^task_[a-f0-9]{32}$/.test(t.id)||![1,2,3,4].includes(t.priority)||![t.title,t.notes,t.project,t.due].every(x=>typeof x==='string')||!t.title.trim()||t.due&&dk(new Date(t.due+'T12:00'))!==t.due||![t.created,t.updated,t.done].every(Number.isFinite)||!Array.isArray(t.labels)||!t.labels.every(x=>typeof x==='string')||!Array.isArray(t.steps)||!t.steps.every(x=>typeof x.title==='string'&&typeof x.done==='boolean'))throw Error();
+    if(!ids.has(t.id)){extra.push(t);ids.add(t.id)}
+   }
+   if(uid!==S.uid||remote)return;
+   if(!extra.length)return toast('No new tasks to restore');
+   if(confirm('Restore '+extra.length+' new tasks? Existing tasks will stay unchanged.')){reset();save([...extra,...items])}
+  }catch{toast('Choose a valid cookin. task backup')}
+ };
+ addEventListener('storage',e=>{if(!remote&&e.key===key()&&S.uid===owner){items=JSON.parse(e.newValue||'[]');render()}});
+ setInterval(()=>{if(day!==today()&&view==='tasks')render()},60000);
+ function clear(){
+  disconnect();
+  owner='';items=[];reset();
+  for(const id of ['taskList','taskCount','taskTabs','taskProject'])$('#'+id).innerHTML=''
+ }
+ return {render,clear}
+})();
+
 const A={
 nav:b=>go(b.dataset.v),go:startT,pr:pauseRes,st:()=>stopT(),sel:b=>{S.sel=b.dataset.s;render()},to:()=>tset({ownerDeviceId:DEV}),
 qa:()=>{const n=(prompt('Subject name')||'').trim();if(n)addSub(n.slice(0,50))},
@@ -296,21 +646,12 @@ th:b=>pset({themeMode:b.dataset.v}),as:()=>{const n=$('#nsn').value.trim();if(!n
 ds:b=>{if(S.subs.length<2)return toast('Keep at least one subject.');const t=tmr();if(t&&t.subjectId==b.dataset.id)return toast('Stop the timer first.');
 if(confirm('Delete this subject? Past sessions stay in your history.'))updateDoc(doc(db,P('subjects/'+b.dataset.id)),{archived:true,updatedAt:serverTimestamp()})},
 rv:b=>{if(confirm('Sign out this device now?'))updateDoc(doc(db,P('devices/'+b.dataset.id)),{revoked:true,updatedAt:serverTimestamp()})},
-rot:async()=>{if(!confirm('Rotate the recovery key? Every other device will be asked for the new key.'))return;const key=genKey(),salt=crypto.getRandomValues(new Uint8Array(16)),v=S.prof.keyVersion+1;
-localStorage.setItem(OK(),v);await pset({recoveryKeyHash:await hashKey(key,salt),recoveryKeySalt:hex(salt),keyVersion:v});await updateDoc(doc(db,P('devices/'+DEV)),{keyVersion:v,updatedAt:serverTimestamp()});
-modal(`<b style="font-size:18px">New recovery key</b><div class="key">${key}</div><p class="mu" style="font-size:14px">Save it now. It is shown only once.</p><div class="btns"><button data-a="cpy" data-k="${key}">Copy</button><button data-a="cx">Done</button></div>`)},
-cpy:b=>navigator.clipboard.writeText(b.dataset.k).then(()=>toast('Copied')),
 ex:()=>dl('cookin-sessions.csv','text/csv','date,subject,start,end,minutes,cc\n'+[...S.ses].sort((a,b)=>a.s-b.s).map(s=>[dk(s.s),'"'+subi(s).name.replace(/"/g,'""')+'"',tm(s.s),tm(s.e),Math.round(s.d/6e4),coins(s.d)].join(',')).join('\n')),
 ej:()=>dl('cookin-backup.json','application/json',JSON.stringify({subjects:S.subs,sessions:S.ses},null,1)),
-fs:fullscreen,so:()=>{localStorage.removeItem(OK());signOut(auth)},
+fs:fullscreen,so:()=>signOut(auth),
 gl:async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){gerr('Sign-in failed: '+(e.code||e.message))}},
-cp:async()=>{try{gate('show',await newProfile())}catch(e){gate('err','Could not create the profile. '+(e.code||e.message))}},
-cont:async()=>{try{await regDev();enter()}catch(e){gate('err',e.code||e.message)}},boot:()=>boot(),
-vk:async()=>{const k=$('#rk').value;if(!/^[A-Z0-9]{4}(-[A-Z0-9]{4}){3}$/.test(k))return gerr('Enter all 16 characters.');
-try{const h=await hashKey(k,unhex(S.prof.recoveryKeySalt));if(h!==S.prof.recoveryKeyHash)return gerr('That key does not match this profile.');
-localStorage.setItem(OK(),S.prof.keyVersion);await regDev();enter()}catch(e){gerr('Could not verify: '+(e.code||e.message))}}};
+boot:()=>boot()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])guard(A[b.dataset.a])(b)});
-document.addEventListener('input',e=>{if(e.target.id=='rk')e.target.value=(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16).match(/.{1,4}/g)||[]).join('-')});
 document.addEventListener('change',guard(async e=>{const t=e.target;
 if(t.dataset.sn){const v=t.value.trim();if(v)await updateDoc(doc(db,P('subjects/'+t.dataset.sn)),{name:v,updatedAt:serverTimestamp()});else render()}
 else if(t.dataset.sc)await updateDoc(doc(db,P('subjects/'+t.dataset.sc)),{colorHex:t.value,updatedAt:serverTimestamp()});
@@ -323,7 +664,7 @@ await putSes({sub:f.fs.value,s,e:en,id:editId||undefined},!editId);selDay=dk(s);
 M.addEventListener('cancel',e=>{if(ringH)e.preventDefault()});
 document.addEventListener('keydown',e=>{if(e.code=='Space'&&S.ok&&view=='timer'&&!M.open&&!/INPUT|SELECT|BUTTON|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();tmr()?pauseRes():startT()}});
 addEventListener('online',()=>view=='settings'&&S.ok&&rSet());addEventListener('offline',()=>view=='settings'&&S.ok&&rSet());
-if(!auth)gate('cfg');else gate('login');
+if(!auth)gate('cfg');
 </script>
 </body>
 </html>
