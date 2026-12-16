@@ -235,12 +235,12 @@ armReload();
 <div class="taskTabs" id="tdBar" style="align-items:center;flex-wrap:wrap">
 <button id="tdLocal" aria-pressed="true">Local</button><button id="tdCloud">Connect Todoist</button>
 <button id="tdRefresh" hidden>Sync now</button><button id="tdReplace" hidden>Replace token</button><button id="tdDisconnect" hidden>Disconnect</button>
-<small id="tdStatus" role="status"></small></div>
+<small id="tdScope"></small><small id="tdStatus" role="status"></small></div>
 <form id="tdPanel" hidden autocomplete="off" style="padding:16px;background:var(--sf);border-radius:14px;margin-bottom:16px">
 <b>Connect Todoist</b>
 <small style="margin:8px 0">Use your <a style="color:var(--tx)" href="https://app.todoist.com/app/settings/integrations/developer" target="_blank" rel="noreferrer">personal API token</a>. Changes in the Todoist list update your account. Local tasks stay separate. Offline edits are stored on this device until synced. </small>
 <div class="taskTools"><input required type="password" autocomplete="off" name="secret" aria-label="Todoist API token" placeholder="Paste API token"><button class="pri">Connect</button></div>
-<label id="saveCloud" hidden><input type="checkbox" name="save" checked> Save encrypted connection for all my devices</label><small>Session-only connections expire when this app closes.</small></form>
+<label id="saveCloud" hidden><input type="checkbox" name="save" checked> Save to my Google-linked cookin. account</label><small>Saved on this device. Account sync retries automatically if unavailable.</small></form>
 <div class="taskTabs" id="taskTabs"></div>
 <div class="taskTools">
 <input type="search" id="taskSearch" placeholder="Search tasks, notes, labels…" aria-label="Search tasks">
@@ -794,9 +794,46 @@ const taskBoard=(()=>{
  }
  const panel=$('#tdPanel'),bar=$('#tdBar');
 /* cloud:start */
- let link=null,cloudReady=false,checking=false;
+ let link=null,cloudReady=false,checking=false,remembered=false,uploadPending=false;
  const signed=()=>!!auth.currentUser&&auth.currentUser.uid===S.uid;
  const cacheKey=()=> 'cookin.td.cache.'+owner;
+ const vaultId=()=>signed()?'google:'+auth.currentUser.uid:'offline:'+owner;
+ let vault;
+ function database(){
+  if(!vault)vault=new Promise((resolve,reject)=>{
+   const open=indexedDB.open('cookin.integrations',1);
+   open.onupgradeneeded=()=>open.result.createObjectStore('credentials');
+   open.onerror=()=>reject(open.error);
+   open.onsuccess=()=>resolve(open.result);
+  });
+  return vault
+ }
+ async function entry(id,operation,data){
+  const db=await database();
+  return new Promise((resolve,reject)=>{
+   const tx=db.transaction('credentials',operation==='get'?'readonly':'readwrite');
+   const store=tx.objectStore('credentials');
+   const req=operation==='put'?store.put(data,id):store[operation](id);
+   tx.oncomplete=()=>resolve(req.result);
+   tx.onabort=()=>reject(tx.error)
+  })
+ }
+ async function persist(id,value,upload){
+  const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(id)},key,new TextEncoder().encode(value));
+  await entry(id,'put',{key,iv,encrypted,upload})
+ }
+ async function recover(id){
+  const record=await entry(id,'get');
+  if(!record)return null;
+  const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:record.iv,additionalData:new TextEncoder().encode(id)},record.key,record.encrypted);
+  return {value:new TextDecoder().decode(bytes),upload:record.upload}
+ }
+ async function hashQueue(value,uid){
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));
+  return 'cookin.todoist.outbox.'+uid+'.'+Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')
+ }
  async function callCloud(action,fields={}){
   const user=auth.currentUser;
   if(!signed())throw Error('Sign in first');
@@ -814,64 +851,113 @@ const taskBoard=(()=>{
   if(link)try{localStorage.setItem(cacheKey(),JSON.stringify({link,items:[...cloud],folders:[...folders],cursor,last}))}catch{status='Sync complete. Could not cache tasks.'}
  }
  function showLink(){
-  $('#saveCloud').hidden=!signed()||!cloudReady;
-  $('#tdReplace').hidden=!link||!cloudReady;panel.elements.save.disabled=!!link;
+  $('#saveCloud').hidden=!signed();
+  $('#tdReplace').hidden=!token;panel.elements.save.disabled=!!link;
   $('#tdDisconnect').textContent=link?'Disconnect everywhere':'Disconnect';
-  $('#tdInfo').textContent=link?'Todoist account '+link.account+' · '+(last?'Last sync '+new Date(last).toLocaleString():'Waiting for sync'):signed()?(cloudReady?'Connect Todoist in Tasks to sync across devices.':'Cloud connection unavailable. Session-only sync is available.'):'Sign in with Google to share a connection across devices.';
+  const state=link?'Linked to Google account':remembered?(uploadPending?'Saved here · cloud pending':'Saved on this device'):token?'Session only':checking?'Checking saved connection…':signed()?'Connect once to save Todoist.':'Offline profile · saved on this device';
+  $('#tdInfo').textContent=state+(last?' · Last sync '+new Date(last).toLocaleString():'');
+  $('#tdScope').textContent=token?state:'';
+  $('#tdCloud').disabled=checking&&!token;
  }
  function attach(data){
   link=data;token='cloud:'+data.revision;outboxKey='cookin.td.queue.'+owner+'.'+data.account;
   status='Connected';paint()
  }
+ async function useCloud(info,run,id,activate){
+  if(run!==epoch)return;
+  if(!link||link.revision!==info.revision){
+   cursor='*';cloud.clear();folders.clear();last=0;
+   localStorage.setItem(cacheKey(),'null');
+  }
+  attach(info);remembered=false;uploadPending=false;
+  panel.reset();panel.hidden=true;
+  if(activate||remote)switchList(true);
+  await entry(id,'delete').catch(()=>{});
+  if(run!==epoch)return;
+  busy=false;await flush()
+ }
  async function restore(){
-  if(!signed()){showLink();return}if(checking||!S.ok||busy||token&&!link)return;
-  const run=epoch;checking=true;
+  if(checking||!S.ok||busy)return;
   if(!owner){owner=S.uid;items=JSON.parse(localStorage.getItem(key())||'[]')}
+  const run=epoch,id=vaultId(),initial=!token;
+  checking=true;paint();
   try{
-   if(!link){
+   if(initial){
     const cached=JSON.parse(localStorage.getItem(cacheKey())||'null');
-    if(cached?.link){
+    if(signed()&&cached?.link){
      cloud=new Map(cached.items);folders=new Map(cached.folders);cursor=cached.cursor;last=cached.last;
-     attach(cached.link);status='Cached tasks';paint()
+     attach(cached.link);status='Cached tasks';switchList(true)
+    }else{
+     const saved=await recover(id).catch(()=>null);
+     if(run!==epoch)return;
+     if(saved){
+      const queue=await hashQueue(saved.value,owner);
+      if(run!==epoch)return;
+      token=saved.value;outboxKey=queue;remembered=true;uploadPending=saved.upload;
+      status='Restoring Todoist…';switchList(true)
+     }
     }
    }
-   if(!navigator.onLine)return;
+   if(!navigator.onLine){if(token)status='Offline';return}
+   if(token&&!link&&initial)await flush();
+   if(run!==epoch||!signed()||busy||token&&!link&&!uploadPending)return;
    const info=await callCloud('status');
-   if(run!==epoch||busy||token&&!link)return;
+   if(run!==epoch||busy)return;
    cloudReady=true;
-   if(link&&info.revision!==link.revision){
-    localStorage.setItem(cacheKey(),'null');disconnect();switchList(false)
+   if(info.revision){
+    if(!link&&pending().length)return;
+    if(!link||info.revision!==link.revision||initial)await useCloud(info,run,id,initial);
+    return
    }
-   if(info.revision){attach(info);await flush()}
-  }catch{if(run===epoch&&!link)cloudReady=false}
-  finally{checking=false;showLink()}
+   if(link){
+    localStorage.setItem(cacheKey(),'null');disconnect();switchList(false);return
+   }
+   if(remembered&&uploadPending&&!pending().length){
+    busy=true;paint();
+    const saved=await callCloud('connect',{token,onlyIfAbsent:true});
+    await useCloud(saved,run,id,false)
+   }
+  }catch(e){if(run===epoch){cloudReady=false;if(link&&initial)status='Cloud unreachable · retrying'}}
+  finally{if(run===epoch){checking=false;busy=false;paint()}}
  }
  async function connect(value,save){
-  if(!link&&(!save||!signed()||!cloudReady))return sync(value,[],true);
-  if(busy)return;
-  const run=epoch;busy=true;paint();
+  if(busy||checking||!owner)return;
+  const run=epoch,id=vaultId(),upload=signed()&&(save||!!link);
+  if(pending().length){toast('Sync pending tasks before replacing your token.');return}
+  if(upload&&cloudReady){
+   busy=true;paint();
+   try{
+    const info=await callCloud('connect',{token:value});
+    await useCloud(info,run,id,true);return
+   }catch(e){if(run!==epoch)return;if(link){status=e.message;return}cloudReady=false}
+   finally{if(run===epoch){busy=false;paint()}}
+  }
+  if(link){status='Reconnect to the cloud before replacing your token.';paint();return}
+  const previous=outboxKey;
+  if(!await sync(value,[],true)){if(run===epoch)outboxKey=previous;return}
+  if(run!==epoch)return;
   try{
-   const info=await callCloud('connect',{token:value});
+   await persist(id,value,upload);
    if(run!==epoch)return;
-   localStorage.setItem(cacheKey(),'null');disconnect();attach(info);switchList(true);await flush()
-  }catch(e){if(run===epoch)status=e.message}
-  finally{if(run===epoch){busy=false;paint()}}
+   remembered=true;uploadPending=upload
+  }catch{if(run===epoch){remembered=false;status='Could not save token. Check device storage.'}}
+  paint()
  }
  async function detach(){
-  if(busy)return;
+  if(busy||checking)return;
+  const run=epoch,id=vaultId();
   if(link){
    if(!confirm('Disconnect Todoist on all devices? Unsent changes stay on this device.'))return;
-   const run=epoch;
    try{await callCloud('disconnect',{revision:link.revision})}catch(e){toast(e.message);return}
-   if(run!==epoch)return;
-   localStorage.setItem(cacheKey(),'null')
   }
-  disconnect();switchList(false)
+  try{await entry(id,'delete')}catch{toast('Unable to clear local credential. Retry disconnect.');return}
+  if(run!==epoch)return;
+  localStorage.setItem(cacheKey(),'null');disconnect();switchList(false)
  }
  $('#tdReplace').onclick=()=>{panel.hidden=false;panel.elements.secret.focus()};
  addEventListener('online',restore);
- addEventListener('focus',()=>{if(!token||link)restore()});
-
+ addEventListener('focus',()=>{if(!token||link||uploadPending)restore()});
+ setInterval(()=>{if(navigator.onLine&&signed()&&(uploadPending||link||!token))restore()},120000)
 
 /* cloud:end */
  function paint(){showLink();
@@ -879,9 +965,9 @@ const taskBoard=(()=>{
   $('#tdStatus').textContent=busy?'Syncing…':(count?count+' pending · ':'')+status;
   $('#tdLocal').setAttribute('aria-pressed',!remote);
   $('#tdCloud').setAttribute('aria-pressed',remote);
-  $('#tdCloud').textContent=token?'Todoist':'Connect Todoist';
+  $('#tdCloud').textContent=token?'Todoist':checking?'Restoring…':'Connect Todoist';
   $('#tdRefresh').hidden=!token;
-  $('#tdDisconnect').hidden=!token&&!busy;
+  $('#tdDisconnect').hidden=!token;
   $('#tasks footer').hidden=remote;
   $('#taskAdd').disabled=remote&&busy;
   $('#taskList').inert=remote&&busy;
@@ -892,7 +978,7 @@ const taskBoard=(()=>{
   paint();render()
  }
  function disconnect(){
-  epoch++;outboxKey='';token='';busy=false;cursor='*';status='';last=0;
+  epoch++;checking=false;link=null;uploadPending=false;remembered=false;outboxKey='';token='';busy=false;cursor='*';status='';last=0;
   cloud.clear();folders.clear();panel.reset();panel.hidden=true;
   remote=false;paint()
  }
@@ -913,7 +999,7 @@ const taskBoard=(()=>{
     outboxKey='cookin.todoist.outbox.'+owner+'.'+Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
     if(!navigator.onLine)throw Error('Connect online to load Todoist and resume pending changes.');
    }
-   const body=new URLSearchParams({sync_token:cursor,resource_types:JSON.stringify(['items','projects']),commands:JSON.stringify(commands)});
+   const body=new URLSearchParams({sync_token:connecting?'*':cursor,resource_types:JSON.stringify(['items','projects']),commands:JSON.stringify(commands)});
    const directRequest=async()=>{
    const local=location.origin==='http://localhost:48173';
    let endpoint='/api/todoist';
@@ -937,7 +1023,7 @@ const taskBoard=(()=>{
    if(!restored())return false;
    if(!data.sync_token||cursor==='*'&&!Array.isArray(data.items))throw Error('Unexpected Todoist response.');
    for(const cmd of commands)if(data.sync_status?.[cmd.uuid]!=='ok')throw Error('Todoist rejected the change. Check permissions and refresh.');
-   if(cursor==='*'||data.full_sync){cloud.clear();folders.clear()}
+   if(connecting||cursor==='*'||data.full_sync){cloud.clear();folders.clear()}
    for(const p of data.projects||[])p.is_deleted?folders.delete(p.id):folders.set(p.id,p);
    for(const t of cloud.values()){
     const p=folders.get(t.projectId);t.project=p&&!p.is_inbox_project&&!p.inbox_project?p.name:''

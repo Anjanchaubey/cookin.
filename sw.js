@@ -1,4 +1,4 @@
-const CACHE='cookin-shell-v2-dashboard';
+const CACHE='cookin-shell-v2-todoist-restore';
 const sdk=['app','auth','firestore'].map(name=>'https://www.gstatic.com/firebasejs/10.12.2/firebase-'+name+'.js');
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
